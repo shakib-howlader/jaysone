@@ -1,0 +1,241 @@
+openapi: 3.0.3
+info:
+  title: Jaysone Onboarding API
+  version: 1.0.0
+  description: API for managing user onboarding, including personal details, work
+    history, and documents.
+paths:
+  /api/onboarding/documents/:
+    get:
+      operationId: onboarding_documents_retrieve
+      tags:
+      - onboarding
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: onboarding_documents_create
+      tags:
+      - onboarding
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/onboarding/documents/{id}/:
+    delete:
+      operationId: onboarding_documents_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - onboarding
+      security:
+      - tokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/onboarding/education-records/:
+    get:
+      operationId: onboarding_education_records_retrieve
+      description: List all education records for the authenticated user.
+      tags:
+      - onboarding
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: onboarding_education_records_create
+      description: Create a new education record for the authenticated user.
+      tags:
+      - onboarding
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/onboarding/education-records/{id}/:
+    get:
+      operationId: onboarding_education_records_retrieve_2
+      description: Retrieve a specific education record.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - onboarding
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+    put:
+      operationId: onboarding_education_records_update
+      description: Update a specific education record.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - onboarding
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: onboarding_education_records_destroy
+      description: Delete a specific education record.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - onboarding
+      security:
+      - tokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/onboarding/personal-details/:
+    get:
+      operationId: onboarding_personal_details_retrieve
+      description: |-
+        Handles GET and POST for Personal Details.
+        One-to-one relationship with User.
+      tags:
+      - onboarding
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: onboarding_personal_details_create
+      description: |-
+        Handles GET and POST for Personal Details.
+        One-to-one relationship with User.
+      tags:
+      - onboarding
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/onboarding/status/:
+    get:
+      operationId: onboarding_status_retrieve
+      tags:
+      - onboarding
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/onboarding/submit/:
+    post:
+      operationId: onboarding_submit_create
+      tags:
+      - onboarding
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/onboarding/work-history/:
+    get:
+      operationId: onboarding_work_history_retrieve
+      description: List all work history entries for the authenticated user.
+      tags:
+      - onboarding
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: onboarding_work_history_create
+      description: Create a new work history entry for the authenticated user.
+      tags:
+      - onboarding
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/onboarding/work-history/{id}/:
+    get:
+      operationId: onboarding_work_history_retrieve_2
+      description: Retrieve a specific work history entry.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - onboarding
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+    put:
+      operationId: onboarding_work_history_update
+      description: Update a specific work history entry.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - onboarding
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: onboarding_work_history_destroy
+      description: Delete a specific work history entry.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - onboarding
+      security:
+      - tokenAuth: []
+      responses:
+        '204':
+          description: No response body
+components:
+  securitySchemes:
+    tokenAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Token-based authentication with required prefix "Token"
