@@ -1,4 +1,4 @@
-from rest_framework.views import APIView
+from rest_framework import generics
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.authentication import TokenAuthentication
@@ -6,163 +6,85 @@ from rest_framework.permissions import IsAuthenticated
 
 from onboarding.models.work import WorkHistory
 from onboarding.serializers.work import WorkHistorySerializer
+from onboarding.permissions import IsOnboardingNotSubmitted
 
-class WorkHistoryListCreateView(APIView):
+class WorkHistoryListCreateView(generics.ListCreateAPIView):
     """
     View to list all work history entries or create a new one.
     """
     authentication_classes = [TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsOnboardingNotSubmitted]
+    serializer_class = WorkHistorySerializer
 
-    def get(self, request):
-        """
-        List all work history entries for the authenticated user.
-        """
-        records = WorkHistory.objects.filter(user=request.user)
-        serializer = WorkHistorySerializer(records, many=True)
+    def get_queryset(self):
+        return WorkHistory.objects.filter(user=self.request.user)
 
-        return Response(
-            {
-                "results": True,
-                "msg": f"Found {len(records)} work history entries.",
+    def list(self, request, *args, **kwargs):
+        queryset = self.get_queryset()
+        serializer = self.get_serializer(queryset, many=True)
+        return Response({
+            "result": True,
+            "msg": f"Found {queryset.count()} work history entries.",
+            "data": serializer.data,
+        })
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save(user=request.user)
+            return Response({
+                "result": True,
+                "msg": "Work history entry created successfully.",
                 "data": serializer.data,
-            }
-        )
+            }, status=status.HTTP_201_CREATED)
+        
+        return Response({
+            "result": False,
+            "msg": "Failed to create work history entry.",
+            "errors": serializer.errors,
+        }, status=status.HTTP_400_BAD_REQUEST)
 
-    def post(self, request):
-        """
-        Create a new work history entry for the authenticated user.
-        """
-        serializer = WorkHistorySerializer(
-            data=request.data,
-            context={'request': request}
-        )
-
-        if serializer.is_valid():
-            serializer.save(user=request.user)
-            return Response(
-                {
-                    "results": True,
-                    "msg": "Work history entry created successfully.",
-                    "data": serializer.data
-                },
-                status=status.HTTP_201_CREATED
-            )
-
-        if serializer.is_valid():
-            serializer.save(user=request.user)
-            return Response(
-                {
-                    "results": True,
-                    "msg": "Work history entry created successfully.",
-                    "data": serializer.data
-                },
-                status=status.HTTP_201_CREATED
-            )
-        return Response(
-            {
-                "results": False,
-                "msg": "Failed to create work history entry.",
-                "errors": serializer.errors
-            },
-            status=status.HTTP_400_BAD_REQUEST
-        )
-    
-class WorkHistoryDetailView(APIView):
+class WorkHistoryDetailView(generics.RetrieveUpdateDestroyAPIView):
     """
     View to retrieve, update, or delete a specific work history entry.
     """
     authentication_classes = [TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsOnboardingNotSubmitted]
+    serializer_class = WorkHistorySerializer
 
-    def get_object(self, pk, user):
-        try:
-            return WorkHistory.objects.get(pk=pk, user=user)
-        except WorkHistory.DoesNotExist:
-            return None
+    def get_queryset(self):
+        return WorkHistory.objects.filter(user=self.request.user)
 
-    def get(self, request, pk):
-        """
-        Retrieve a specific work history entry.
-        """
-        record = self.get_object(pk, request.user)
-        if not record:
-            return Response(
-                {
-                    "results": False,
-                    "msg": "Work history entry not found."
-                },
-                status=status.HTTP_404_NOT_FOUND
-            )
+    def retrieve(self, request, *args, **kwargs):
+        instance = self.get_object()
+        serializer = self.get_serializer(instance)
+        return Response({
+            "result": True,
+            "msg": "Work history entry retrieved successfully.",
+            "data": serializer.data,
+        })
 
-        serializer = WorkHistorySerializer(record)
-        return Response(
-            {
-                "results": True,
-                "msg": "Work history entry retrieved successfully.",
-                "data": serializer.data
-            }
-        )
-    
-    def put(self, request, pk):
-        """
-        Update a specific work history entry.
-        """
-        record = self.get_object(pk, request.user)
-        if not record:
-            return Response(
-                {
-                    "results": False,
-                    "msg": "Work history entry not found."
-                },
-                status=status.HTTP_404_NOT_FOUND
-            )
-
-        serializer = WorkHistorySerializer(
-            record,
-            data=request.data,
-            partial=True,
-            context={'request': request}
-        )
-
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
         if serializer.is_valid():
             serializer.save()
-            return Response(
-                {
-                    "results": True,
-                    "msg": "Work history entry updated successfully.",
-                    "data": serializer.data
-                }
-            )
+            return Response({
+                "result": True,
+                "msg": "Work history entry updated successfully.",
+                "data": serializer.data,
+            })
+        return Response({
+            "result": False,
+            "msg": "Failed to update work history entry.",
+            "errors": serializer.errors,
+        }, status=status.HTTP_400_BAD_REQUEST)
 
-        return Response(
-            {
-                "results": False,
-                "msg": "Failed to update work history entry.",
-                "errors": serializer.errors
-            },
-            status=status.HTTP_400_BAD_REQUEST
-        )
-    
-    def delete(self, request, pk):
-        """
-        Delete a specific work history entry.
-        """
-        record = self.get_object(pk, request.user)
-        if not record:
-            return Response(
-                {
-                    "results": False,
-                    "msg": "Work history entry not found."
-                },
-                status=status.HTTP_404_NOT_FOUND
-            )
-
-        record.delete()
-        return Response(
-            {
-                "results": True,
-                "msg": "Work history entry deleted successfully."
-            },
-            status=status.HTTP_204_NO_CONTENT
-        )
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        instance.delete()
+        return Response({
+            "result": True,
+            "msg": "Work history entry deleted successfully.",
+        }, status=status.HTTP_204_NO_CONTENT)

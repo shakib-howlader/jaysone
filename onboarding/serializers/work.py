@@ -56,4 +56,4 @@ class WorkHistorySerializer(serializers.ModelSerializer):
                     }
                 )
             
-            return attrs
+        return attrs

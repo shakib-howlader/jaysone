@@ -1,4 +1,4 @@
-from rest_framework.views import APIView
+from rest_framework import generics
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.authentication import TokenAuthentication
@@ -6,22 +6,26 @@ from rest_framework.permissions import IsAuthenticated
 
 from onboarding.models.personal import PersonalDetails
 from onboarding.serializers.personal import PersonalDetailsSerializer
+from onboarding.permissions import IsOnboardingNotSubmitted
 
-class PersonalDetailsView(APIView):
-
+class PersonalDetailsView(generics.RetrieveUpdateAPIView):
     """
-    Handles GET and POST for Personal Details.
+    Handles GET and POST (via PUT/PATCH internal mapping) for Personal Details.
     One-to-one relationship with User.
-
     """
-
     authentication_classes = [TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsOnboardingNotSubmitted]
+    serializer_class = PersonalDetailsSerializer
 
-    def get(self, request):
+    def get_object(self):
         try:
-            peersonal_details = request.user.personal_details
+            return self.request.user.personal_details
         except PersonalDetails.DoesNotExist:
+            return None
+
+    def get(self, request, *args, **kwargs):
+        instance = self.get_object()
+        if not instance:
             return Response(
                 {
                     "result": False,
@@ -31,7 +35,7 @@ class PersonalDetailsView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
         
-        serializer = PersonalDetailsSerializer(peersonal_details)
+        serializer = self.get_serializer(instance)
         return Response(
             {
                 "result": True,
@@ -40,14 +44,14 @@ class PersonalDetailsView(APIView):
             },
             status=status.HTTP_200_OK
         )
-    
-    def post(self, request):
-        instance = getattr(request.user, "personal_details", None)
 
-        serializer = PersonalDetailsSerializer(
-            instance=instance,
-            data=request.data
-        )
+    def post(self, request, *args, **kwargs):
+        """
+        Map POST to Update logic since it's a 1-to-1 relationship.
+        If it doesn't exist, create it.
+        """
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=True)
 
         if serializer.is_valid():
             serializer.save(user=request.user)
